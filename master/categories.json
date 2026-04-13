@@ -1,0 +1,578 @@
+[
+  {
+    "id": "kubun",
+    "name": "区分"
+  },
+  {
+    "id": "news",
+    "name": "新着情報"
+  },
+  {
+    "id": "topics",
+    "name": "注目情報"
+  },
+  {
+    "id": "bunya",
+    "name": "分野"
+  },
+  {
+    "id": "todokede",
+    "name": "届出・証明・戸籍"
+  },
+  {
+    "id": "juminhyo",
+    "name": "住民票・戸籍"
+  },
+  {
+    "id": "inkan",
+    "name": "印鑑登録"
+  },
+  {
+    "id": "gaikokujin",
+    "name": "外国人登録"
+  },
+  {
+    "id": "shomei",
+    "name": "各種証明書"
+  },
+  {
+    "id": "passport",
+    "name": "パスポート"
+  },
+  {
+    "id": "mynumber",
+    "name": "マイナンバー制度"
+  },
+  {
+    "id": "hoken",
+    "name": "保険・年金・介護"
+  },
+  {
+    "id": "kenko",
+    "name": "国民健康保険"
+  },
+  {
+    "id": "nenkin",
+    "name": "国民年金"
+  },
+  {
+    "id": "kaigo",
+    "name": "介護保険"
+  },
+  {
+    "id": "koreisha",
+    "name": "後期高齢者医療"
+  },
+  {
+    "id": "zeikin",
+    "name": "税金"
+  },
+  {
+    "id": "nofu",
+    "name": "税金の納付"
+  },
+  {
+    "id": "shizei",
+    "name": "市県民税"
+  },
+  {
+    "id": "hojin",
+    "name": "法人市民税"
+  },
+  {
+    "id": "kotei",
+    "name": "固定資産税・都市計画税"
+  },
+  {
+    "id": "car",
+    "name": "軽自動車税"
+  },
+  {
+    "id": "kokumin",
+    "name": "国民健康保険税"
+  },
+  {
+    "id": "sonota",
+    "name": "その他の税金"
+  },
+  {
+    "id": "fukushi",
+    "name": "福祉"
+  },
+  {
+    "id": "shogai",
+    "name": "障がい福祉"
+  },
+  {
+    "id": "seikatsu",
+    "name": "生活・社会福祉"
+  },
+  {
+    "id": "chiiki",
+    "name": "地域福祉"
+  },
+  {
+    "id": "hitori",
+    "name": "ひとり親家庭"
+  },
+  {
+    "id": "yobo",
+    "name": "予防接種"
+  },
+  {
+    "id": "kenshin",
+    "name": "健康診断"
+  },
+  {
+    "id": "kenkozukuri",
+    "name": "健康づくり"
+  },
+  {
+    "id": "kansen",
+    "name": "感染症"
+  },
+  {
+    "id": "covid-19",
+    "name": "新型コロナウイルス感染症に関する情報"
+  },
+  {
+    "id": "kosodate",
+    "name": "子育て"
+  },
+  {
+    "id": "shien",
+    "name": "子育て支援"
+  },
+  {
+    "id": "josei",
+    "name": "子育て各種助成"
+  },
+  {
+    "id": "nyuyoji",
+    "name": "乳幼児健診"
+  },
+  {
+    "id": "hoikusho",
+    "name": "保育所・幼稚園"
+  },
+  {
+    "id": "kyoiku",
+    "name": "教育"
+  },
+  {
+    "id": "school",
+    "name": "市立小中学校"
+  },
+  {
+    "id": "kyushoku",
+    "name": "学校給食"
+  },
+  {
+    "id": "gakudo",
+    "name": "学童保育"
+  },
+  {
+    "id": "shikin",
+    "name": "修学資金貸与"
+  },
+  {
+    "id": "ikusei",
+    "name": "青少年育成"
+  },
+  {
+    "id": "bunka",
+    "name": "文化・スポーツ"
+  },
+  {
+    "id": "bunkazai",
+    "name": "文化財"
+  },
+  {
+    "id": "gakushu",
+    "name": "生涯学習"
+  },
+  {
+    "id": "kominkan",
+    "name": "公民館"
+  },
+  {
+    "id": "sports",
+    "name": "体育施設・スポーツ"
+  },
+  {
+    "id": "shizen",
+    "name": "自然・公園"
+  },
+  {
+    "id": "jutaku",
+    "name": "住宅・インフラ"
+  },
+  {
+    "id": "josuido",
+    "name": "上水道"
+  },
+  {
+    "id": "gesuido",
+    "name": "下水道"
+  },
+  {
+    "id": "koei",
+    "name": "公営住宅"
+  },
+  {
+    "id": "kotsu",
+    "name": "公共交通（電車・バスなど）"
+  },
+  {
+    "id": "kankyo",
+    "name": "環境・衛生"
+  },
+  {
+    "id": "gomi",
+    "name": "ごみ・リサイクル"
+  },
+  {
+    "id": "haikibutsu",
+    "name": "産業廃棄物"
+  },
+  {
+    "id": "shinyo",
+    "name": "し尿・浄化槽"
+  },
+  {
+    "id": "kankyoseisaku",
+    "name": "環境政策"
+  },
+  {
+    "id": "kogai",
+    "name": "公害"
+  },
+  {
+    "id": "bochi",
+    "name": "葬儀・墓地"
+  },
+  {
+    "id": "pet",
+    "name": "動物・ペット"
+  },
+  {
+    "id": "dobutsuaigo",
+    "name": "ペット・動物愛護"
+  },
+  {
+    "id": "bokushiku",
+    "name": "牧畜・家畜など"
+  },
+  {
+    "id": "chojutaisaku",
+    "name": "鳥獣対策"
+  },
+  {
+    "id": "anshin",
+    "name": "安心・安全"
+  },
+  {
+    "id": "kyukyu",
+    "name": "消防・救急"
+  },
+  {
+    "id": "bosai",
+    "name": "防災・災害"
+  },
+  {
+    "id": "bohan",
+    "name": "防犯・交通安全"
+  },
+  {
+    "id": "saigai",
+    "name": "災害支援"
+  },
+  {
+    "id": "gienkin",
+    "name": "義援金"
+  },
+  {
+    "id": "nyusatsu",
+    "name": "入札・契約"
+  },
+  {
+    "id": "kobo",
+    "name": "入札・公募"
+  },
+  {
+    "id": "kekka",
+    "name": "入札結果"
+  },
+  {
+    "id": "baikyaku",
+    "name": "市有財産売却"
+  },
+  {
+    "id": "sanka",
+    "name": "入札参加資格申請"
+  },
+  {
+    "id": "internet",
+    "name": "インターネット公売"
+  },
+  {
+    "id": "kokoku",
+    "name": "広告募集"
+  },
+  {
+    "id": "sangyo",
+    "name": "産業・雇用"
+  },
+  {
+    "id": "yuchi",
+    "name": "企業誘致"
+  },
+  {
+    "id": "nogyo",
+    "name": "農業・林業"
+  },
+  {
+    "id": "shogyo",
+    "name": "商業・工業"
+  },
+  {
+    "id": "shigen",
+    "name": "資源・エネルギー"
+  },
+  {
+    "id": "rodo",
+    "name": "労働"
+  },
+  {
+    "id": "kanko",
+    "name": "観光・物産"
+  },
+  {
+    "id": "tokusan",
+    "name": "特産品"
+  },
+  {
+    "id": "inbound",
+    "name": "インバウンド"
+  },
+  {
+    "id": "machi",
+    "name": "まちづくり"
+  },
+  {
+    "id": "toshi",
+    "name": "都市計画"
+  },
+  {
+    "id": "doro",
+    "name": "道路・河川"
+  },
+  {
+    "id": "akiya",
+    "name": "空き家バンク"
+  },
+  {
+    "id": "keikan",
+    "name": "景観・緑化"
+  },
+  {
+    "id": "iju",
+    "name": "移住・定住促進"
+  },
+  {
+    "id": "gyosei",
+    "name": "行政"
+  },
+  {
+    "id": "shokai",
+    "name": "市の紹介"
+  },
+  {
+    "id": "shisaku",
+    "name": "施策・計画"
+  },
+  {
+    "id": "zaisei",
+    "name": "財政状況"
+  },
+  {
+    "id": "jinji",
+    "name": "人事・採用"
+  },
+  {
+    "id": "jinken",
+    "name": "人権・男女共同参画"
+  },
+  {
+    "id": "furusato",
+    "name": "ふるさと納税"
+  },
+  {
+    "id": "character",
+    "name": "マスコットキャラクター"
+  },
+  {
+    "id": "senkyo",
+    "name": "選挙"
+  },
+  {
+    "id": "shimin",
+    "name": "市民活動"
+  },
+  {
+    "id": "koho",
+    "name": "広報活動"
+  },
+  {
+    "id": "kohoshi",
+    "name": "広報誌"
+  },
+  {
+    "id": "movie",
+    "name": "インターネット放送局"
+  },
+  {
+    "id": "mailmagazin",
+    "name": "メールマガジン"
+  },
+  {
+    "id": "sns",
+    "name": "公式SNS"
+  },
+  {
+    "id": "johokokai",
+    "name": "情報公開"
+  },
+  {
+    "id": "kojinjoho",
+    "name": "情報公開・個人情報保護"
+  },
+  {
+    "id": "tokei",
+    "name": "統計情報"
+  },
+  {
+    "id": "opendata",
+    "name": "オープンデータ"
+  },
+  {
+    "id": "public-comment",
+    "name": "パブリックコメント"
+  },
+  {
+    "id": "hp",
+    "name": "ホームページ"
+  },
+  {
+    "id": "mokuteki",
+    "name": "目的"
+  },
+  {
+    "id": "event",
+    "name": "催し・イベント"
+  },
+  {
+    "id": "shinsei",
+    "name": "申請・届出"
+  },
+  {
+    "id": "sodan",
+    "name": "相談・窓口"
+  },
+  {
+    "id": "boshu",
+    "name": "募集・採用"
+  },
+  {
+    "id": "seido",
+    "name": "制度・業務"
+  },
+  {
+    "id": "chui",
+    "name": "注意・お願い"
+  },
+  {
+    "id": "lifescene",
+    "name": "ライフシーン"
+  },
+  {
+    "id": "ninshin",
+    "name": "妊娠・出産"
+  },
+  {
+    "id": "gakko",
+    "name": "学校・教育"
+  },
+  {
+    "id": "hikkoshi",
+    "name": "引越し・住まい"
+  },
+  {
+    "id": "shushoku",
+    "name": "就職・退職"
+  },
+  {
+    "id": "kekkon",
+    "name": "結婚・離婚"
+  },
+  {
+    "id": "korei",
+    "name": "高齢・介護"
+  },
+  {
+    "id": "okuyami",
+    "name": "おくやみ"
+  },
+  {
+    "id": "mayor",
+    "name": "市長室"
+  },
+  {
+    "id": "profile",
+    "name": "市長プロフィール"
+  },
+  {
+    "id": "report",
+    "name": "行政報告"
+  },
+  {
+    "id": "conference",
+    "name": "定例記者会見"
+  },
+  {
+    "id": "kosaihi",
+    "name": "市長交際費"
+  },
+  {
+    "id": "message",
+    "name": "市長からのメッセージ"
+  },
+  {
+    "id": "gikai",
+    "name": "議会"
+  },
+  {
+    "id": "gaiyo",
+    "name": "議会の概要"
+  },
+  {
+    "id": "meibo",
+    "name": "議員名簿"
+  },
+  {
+    "id": "bocho",
+    "name": "傍聴、請願・陳情"
+  },
+  {
+    "id": "kouhou",
+    "name": "広聴・広報"
+  },
+  {
+    "id": "gikai_oshirase",
+    "name": "市議会お知らせ"
+  },
+  {
+    "id": "jouhoukoukai",
+    "name": "情報公開"
+  }
+]

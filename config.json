@@ -1,0 +1,54 @@
+{
+  "localgov": {
+    "name": "じょうるり市",
+    "url": "https://web1.demo2.joruri2020.joruri-cms.jp/"
+  },
+  "masterData": {
+    "categoriesCsv": "categories_20260410.csv",
+    "groupsCsv": "groups_20260410.csv",
+    "dir": "master"
+  },
+  "generation": {
+    "total": 1000,
+    "seed": 42,
+    "dateRange": {
+      "start": "2021-01-01",
+      "end": "2026-04-13"
+    },
+    "bodyStyleWeights": {
+      "very_short": 0.08,
+      "short": 0.15,
+      "medium": 0.3,
+      "structured": 0.22,
+      "narrative": 0.15,
+      "long": 0.1
+    },
+    "titleStyleWeights": {
+      "short": 0.25,
+      "medium": 0.5,
+      "long": 0.25
+    },
+    "catCountDist": [
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2,
+      3,
+      3,
+      4,
+      5
+    ]
+  },
+  "stats": {
+    "asOf": "2026-04-13",
+    "diversityWeights": {
+      "alpha": 0.25,
+      "beta": 0.25,
+      "gamma": 0.25,
+      "delta": 0.25
+    }
+  }
+}
