@@ -342,7 +342,12 @@ test('全記事のフロントマターが有効（title/published/updated/group
   if (articleFiles.length === 0) skip('ファイルなし');
   const catIds   = new Set((masterCats   || []).map(c => c.id));
   const _allG    = (masterGroups || []).filter(g => g.id !== 'root');
-  const _pids    = new Set(_allG.map(g => g.id.slice(0, -4) + '0000').filter(pid => _allG.some(g => g.id === pid)));
+  const _pids    = new Set(
+    _allG
+      .map(g => ({ self: g.id, parent: g.id.slice(0, -4) + '0000' }))
+      .filter(({ self, parent }) => self !== parent && _allG.some(g => g.id === parent))
+      .map(({ parent }) => parent)
+  );
   const groupIds = new Set(_allG.filter(g => !_pids.has(g.id)).map(g => g.id));
   const errors   = [];
 

@@ -9,7 +9,7 @@
 
 | スクリプト | 役割 | 入力 | 出力 |
 |---|---|---|---|
-| `build_master.js` | CSV → master/ JSON を構築 + 手動管理JSONを自動補完 | `categories_*.csv`, `groups_*.csv` | `master/categories.json`, `master/groups.json`（自動補完: `group_cat_map.json`, `topic_by_category.json`） |
+| `build_master.js` | CSV → master/ JSON を構築 + 手動管理JSONを自動補完 | `categories_*.csv`, `groups_*.csv` | `master/categories.json`, `master/groups.json`（自動補完: `group_cat_map.json`, `topic_by_category.json`, `group_topic_map.json`） |
 | `generate_articles.js` | 記事 MD を一括生成 | `master/*.json`, `config.json` | `output/article_NNNN.md` |
 | `generate_stats.js` | 統計 MD を生成 | `output/*.md`, `master/*.json`, `config.json` | `stats/*.md` |
 | `dist_output.js` | 配布用 ZIP を作成 | `output/*.md` | `dist/articles_YYYYMMDD_HHmmss.zip` |
@@ -53,11 +53,12 @@ CSV（ソース・手動管理）
                        └─▶ master/groups.json
                        └─▶ master/group_cat_map.json   ← 自動補完（未登録分のみ追記）
                        └─▶ master/topic_by_category.json ← 自動補完（未登録分のみ追記）
+                       └─▶ master/group_topic_map.json  ← 自動補完（未登録分のみ追記）
 ```
 
 - `categories.json` / `groups.json` は **`build_master.js` が生成するため直接編集しない**
 - CSV に同じ ID が複数行存在する場合は first-wins で排除し、警告を出す（`build_master.js` の動作）
-- `group_cat_map.json` / `topic_by_category.json` は **`build_master.js` が未登録エントリのみ自動補完する**（既存エントリは変更しない）
+- `group_cat_map.json` / `topic_by_category.json` / `group_topic_map.json` は **`build_master.js` が未登録エントリのみ自動補完する**（既存エントリは変更しない）
 - 自動補完された内容は汎用的なため、**必ず確認して適宜修正してください**
 - `group_cat_map.json` の `_comment` キーなど `_` 始まりのキーはメタ情報扱い（処理対象外）
 - `topic_by_category.json` の `__generic_topics` キーはフォールバックトピック
@@ -118,6 +119,36 @@ CSV（ソース・手動管理）
 
 ---
 
+### group_topic_map.json の編集指針
+
+**目的:** グループ（課・係等）が担当する業務に固有の記事トピック候補を定義する。
+記事生成時に、このファイルのトピックが `topic_by_category.json` より優先して使われるため、課ごとに実際の所管業務に合ったトピックをここで管理する。
+
+**自動補完の動作:**
+`build_master.js` 実行時に、`groups.json` にあって `group_topic_map.json` にないグループへトピックを自動追記する。
+推定ロジック: グループの `group_cat_map.json` に登録された最初のカテゴリから `topic_by_category.json` のトピックを最大 5 件サンプリングする。一致するカテゴリトピックがない場合はグループ名から定型文を生成する。
+**自動補完後は内容を必ず確認し、そのグループの実際の所管業務を表すトピックに書き換えてください。**
+
+**フォーマット:**
+```json
+"グループID": ["トピック文字列", "トピック文字列", ...]
+```
+
+**編集ルール:**
+- 空配列 `[]` を設定した場合は `topic_by_category.json` ベースのトピック選択にフォールバックする
+- トピックは「そのグループの所管業務の具体的な案件名」を表す 10〜30 字程度の文字列にする
+  - 良い例: `"要介護・要支援認定の申請手続き"` `"市民病院の中期経営計画の策定・進捗報告"`
+  - 悪い例: `"介護"` （短すぎる）、`"介護保険に関する市民向けの各種手続きのご案内"` （長すぎる）
+- 各グループに 5 件以上のトピックを列挙する（多いほど多様性が高まる）
+- `_` 始まりのキーはメタ情報扱い（処理対象外）
+
+**更新タイミング:**
+- CSV に新しいグループを追加したとき（`node build_master.js` → 自動補完 → 内容確認・修正）
+- 生成記事がそのグループの所管業務と合っていないと感じたとき
+- 組織改編等でグループの担当業務が変わったとき
+
+---
+
 ## 疑似乱数 (LCG)
 
 再現性のある出力を保証するため、全スクリプトで共通の LCG を使う。
@@ -136,17 +167,21 @@ function rand() {
 
 ---
 
-## 記事フォーマット (output/*.md)
+## 記事フォーマット (output/<グループID>/*.md)
 
 ```
 ---
-title: "タイトル文字列"
-published: YYYY-MM-DD
-updated:   YYYY-MM-DD
-categories:
-  - カテゴリID
-  - カテゴリID
-group: "グループID"  # 組織名
+タイトル: "タイトル文字列"
+公開日: YYYY-MM-DD
+更新日: YYYY-MM-DD
+カテゴリ名:
+  - カテゴリ名1
+  - カテゴリ名2
+カテゴリID:
+  - カテゴリID1
+  - カテゴリID2
+組織名: 組織名
+組織ID: グループID
 ---
 本文（Markdown）
 ```
@@ -154,7 +189,7 @@ group: "グループID"  # 組織名
 **禁止事項:**
 - 本文冒頭に `# タイトル` 見出しを含めない
 - `## お問い合わせ` セクションを含めない
-- フロントマターの `published > updated` になる日付組み合わせ
+- フロントマターの `公開日 > 更新日` になる日付組み合わせ
 
 ---
 

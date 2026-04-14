@@ -189,6 +189,56 @@ function updateGroupCatMap(groups, categories, hierarchy, mapPath) {
   }
 }
 
+// ---- group_topic_map.json の自動補完 ----
+// 既存エントリは保持し、未登録グループのみグループ名を使った定型トピックで追記する。
+// 自動生成トピックは汎用的な表現のため、内容を確認してグループの所管業務に合わせた具体的な表現に置き換えてください。
+function updateGroupTopicMap(groups, groupCatMap, topicByCategory, genericTopics, mapPath) {
+  const existing = fs.existsSync(mapPath)
+    ? JSON.parse(fs.readFileSync(mapPath, 'utf8'))
+    : { '_comment': 'グループID → そのグループ固有の記事トピック候補。' };
+
+  let addedCount = 0;
+  const newEntries = [];
+
+  for (const { id, name } of groups) {
+    if (id in existing) continue; // 既存エントリは変更しない
+
+    // グループのマップカテゴリの中から最初にトピックが存在するカテゴリを使う
+    const relatedCats = Array.isArray(groupCatMap[id]) ? groupCatMap[id] : [];
+    let baseTopics = [];
+    for (const cid of relatedCats) {
+      const topics = topicByCategory[cid];
+      if (topics && topics.length > 0) {
+        baseTopics = topics.slice(0, 5); // 最大5件を初期値として使用
+        break;
+      }
+    }
+    // カテゴリ別トピックがない場合はグループ名から定型トピックを生成
+    if (baseTopics.length === 0) {
+      baseTopics = [
+        `${name}からのお知らせ`,
+        `${name}の業務案内`,
+        `${name}に関する手続きのご案内`,
+      ];
+    }
+
+    existing[id] = baseTopics;
+    addedCount++;
+    newEntries.push({ id, name, count: baseTopics.length });
+  }
+
+  if (addedCount === 0) {
+    console.log('group_topic_map.json: 新規グループなし（更新不要）');
+    return;
+  }
+
+  fs.writeFileSync(mapPath, JSON.stringify(existing, null, 2), 'utf8');
+  console.log(`\ngroup_topic_map.json: ${addedCount} 件追加 ※ 内容を確認しグループの所管業務に合わせた具体的なトピックに修正してください`);
+  for (const { id, name } of newEntries) {
+    console.log(`  追加: "${id}" (${name})`);
+  }
+}
+
 // ---- topic_by_category.json の自動補完 ----
 // 既存エントリは保持し、未登録カテゴリのみカテゴリ名を使った定型トピックで追記する。
 // 自動生成トピックは汎用的な表現のため、内容を確認して具体的な表現に置き換えてください。
@@ -234,11 +284,19 @@ console.log(`\nカテゴリ : ${categories.length} 件 → ${path.relative(ROOT_
 console.log(`グループ : ${groups.length} 件 → ${path.relative(ROOT_DIR, groupOut)}`);
 
 // ---- 手動管理ファイルの自動補完 ----
-const mapPath   = path.join(MASTER_DIR, 'group_cat_map.json');
-const topicPath = path.join(MASTER_DIR, 'topic_by_category.json');
+const mapPath          = path.join(MASTER_DIR, 'group_cat_map.json');
+const topicPath        = path.join(MASTER_DIR, 'topic_by_category.json');
+const groupTopicPath   = path.join(MASTER_DIR, 'group_topic_map.json');
 
 updateGroupCatMap(groups, categories, hierarchy, mapPath);
 updateTopicByCategory(categories, topicPath);
 
+// group_topic_map.json の補完には topic_by_category.json の最新内容が必要なため、
+// updateTopicByCategory の後に実行する
+const latestGroupCatMap    = JSON.parse(fs.readFileSync(mapPath,  'utf8'));
+const latestTopicByCategory = JSON.parse(fs.readFileSync(topicPath, 'utf8'));
+const latestGenericTopics  = latestTopicByCategory['__generic_topics'] || [];
+updateGroupTopicMap(groups, latestGroupCatMap, latestTopicByCategory, latestGenericTopics, groupTopicPath);
+
 console.log('\n完了。generate_articles.js / generate_stats.js は master/ のJSONを読み込みます。');
-console.log('group_cat_map.json / topic_by_category.json に自動追加されたエントリは汎用的な内容のため、内容を確認し適宜修正してください。');
+console.log('group_cat_map.json / topic_by_category.json / group_topic_map.json に自動追加されたエントリは汎用的な内容のため、内容を確認し適宜修正してください。');

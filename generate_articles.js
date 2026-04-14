@@ -61,12 +61,13 @@ const CATEGORIES = loadMaster('categories.json').map(c => [c.id, c.name]);
 // groups.json: [{id, name}, ...]  → リーフグループ（下層を持たないグループ）のみ抽出
 // root・自分が他グループの親になっているものは除外する
 const _allGroups = loadMaster('groups.json').filter(g => g.id !== 'root');
-const _parentIds = new Set(_allGroups.map(g => {
-  // 各グループの「親ID候補」を列挙し、実在するものを親とみなす
-  // 例: 110001 の親候補 → 110000
-  const prefix = g.id.slice(0, -4);
-  return prefix + '0000';
-}).filter(pid => _allGroups.some(g => g.id === pid)));
+const _parentIds = new Set(
+  _allGroups
+    .map(g => ({ self: g.id, parent: g.id.slice(0, -4) + '0000' }))
+    // 自分自身と同じIDは親候補から除外する（220000等の末尾0000単独グループの誤排除を防ぐ）
+    .filter(({ self, parent }) => self !== parent && _allGroups.some(g => g.id === parent))
+    .map(({ parent }) => parent)
+);
 const GROUPS = _allGroups.filter(g => !_parentIds.has(g.id)).map(g => [g.id, g.name]);
 
 // group_cat_map.json: { "グループID": ["カテゴリID", ...], ... }
@@ -78,6 +79,35 @@ const GENERIC_TOPICS = _topicData['__generic_topics'] || [];
 const TOPIC_BY_CATEGORY = Object.fromEntries(
   Object.entries(_topicData).filter(([k]) => !k.startsWith('_'))
 );
+
+// group_topic_map.json: { "グループID": ["トピック", ...], ... }
+// グループ固有トピック。カテゴリ別トピックより優先して参照する。
+const GROUP_TOPIC_MAP = loadMaster('group_topic_map.json');
+
+
+// ---- トピック種別分類 ----
+// 記事テンプレートがトピックに適切かどうかを判断するために使う。
+// 戻り値:
+//   'shinsei' — 申請・手続き・届出系（申請書・申請方法のテンプレートが適切）
+//   'event'   — 開催・行事系（イベント告知テンプレートが適切）
+//   'report'  — 計画・報告・公表系（情報提供テンプレートが適切）
+//   'general' — その他（汎用テンプレートを使用）
+function classifyTopic(topic) {
+  if (/申請|手続|届出|申込|受付|認定|登録|許可|交付|証明|資格/.test(topic)) return 'shinsei';
+  if (/開催|訓練|教室|セミナー|講座|大会|祭|イベント|説明会|相談会|フェア|体験/.test(topic)) return 'event';
+  if (/計画|報告|公表|統計|調査|策定|改定|進捗|概要|一覧|実績|実態/.test(topic)) return 'report';
+  return 'general';
+}
+
+// タイトルパターン候補をトピック種別でフィルタリングする。
+// 申請・手続き・届出を固定文字列として含むパターンは shinsei 以外では使わない。
+function filterTitlesByTopicType(patterns, topicType) {
+  if (topicType === 'shinsei') return patterns;
+  const DUMMY = '（トピック）';
+  const shinseiRe = /申請|手続き|届出/;
+  const filtered = patterns.filter(fn => !shinseiRe.test(fn(3, 4, DUMMY, 3, 4)));
+  return filtered.length > 0 ? filtered : patterns; // 全件フィルタされた場合は元のリストを返す
+}
 
 
 // ---- タイトルパターン ----
@@ -127,7 +157,7 @@ function makeBodyVeryShort(topic, groupName, reiwa) {
   return choice(patterns)();
 }
 
-function makeBodyShort(topic, groupName, reiwa) {
+function makeBodyShort(topic, groupName, reiwa, topicType) {
   const patterns = [
     () => `${groupName}からのお知らせです。\n\n${topic}の手続きについて、詳しくは窓口またはお電話にてお問い合わせください。\n\n受付時間：平日 午前8時30分〜午後5時15分`,
     () => `${topic}について、下記のとおりご案内します。\n\n詳細は${groupName}窓口にてご確認ください。お気軽にお問い合わせください。`,
@@ -136,15 +166,29 @@ function makeBodyShort(topic, groupName, reiwa) {
     () => `${groupName}が担当する${topic}について、最新情報をお知らせします。詳細は下記のお問い合わせ先までご連絡ください。\n\n**お問い合わせ先:** ${groupName}（平日8:30〜17:15）`,
     () => `このたび、${topic}の申請方法が一部変更となりました。\n\n${groupName}窓口または市公式ウェブサイトよりお手続きいただけます。旧様式での申請は令和${reiwa}年度末をもって終了しますので、ご注意ください。`,
   ];
-  return choice(patterns)();
+  // patterns[3] (手続きが変更) と [5] (申請方法) は shinsei 以外には不適切なため除外
+  const available = topicType === 'shinsei' ? patterns : patterns.filter((_, i) => ![3, 5].includes(i));
+  return choice(available)();
 }
 
-function makeBodyMedium(topic, groupName, reiwa, month) {
+function makeBodyMedium(topic, groupName, reiwa, month, topicType) {
   const intros = [
     `${groupName}では、${topic}に関するサービスを提供しています。以下の内容をご確認の上、ご利用ください。`,
     `このたび、${topic}について重要なお知らせがあります。${groupName}からご案内申し上げます。`,
     `令和${reiwa}年${month}月より、${topic}に関する手続きが一部変更となります。市民の皆様にはご不便をおかけしますが、ご理解とご協力をお願いします。`,
   ];
+  // shinsei（申請・手続き系）以外のトピックには申請書前提のテンプレートを使わない
+  if (topicType !== 'shinsei') {
+    const mids = [
+      `\n\n## 詳細情報\n\n${topic}に関する詳細な情報は、${groupName}窓口または${CITY}公式ウェブサイト（${CITY_URL}）にてご確認いただけます。`,
+      `\n\n## ご利用・お問い合わせ方法\n\n${groupName}では、${topic}についてのご相談・お問い合わせを随時受け付けております。窓口または電話でもご対応いたします。\n\n受付時間：平日 8:30〜17:15`,
+      `\n\n## よくあるご質問\n\n**Q: ${topic}についての詳細はどこで確認できますか？**\nA: ${groupName}窓口または${CITY}公式ウェブサイトよりご確認いただけます。\n\n**Q: 担当窓口に問い合わせする場合は？**\nA: 平日8:30〜17:15の間、${groupName}窓口または電話にてご相談ください。`,
+      `\n\n## 関連情報\n\n${topic}に関する情報は${CITY}公式ウェブサイト（${CITY_URL}）にも掲載しています。あわせてご参照ください。`,
+    ];
+    // intros[2] の「手続きが一部変更となります」は shinsei 専用のため除外
+    const filteredIntros = intros.filter((_, i) => i !== 2);
+    return choice(filteredIntros) + choice(mids);
+  }
   const mids = [
     `\n\n## 対象者\n\n${CITY}に住民登録をされている方が対象です。申請に必要な書類をご準備の上、担当窓口までお越しください。\n\n## 申請方法\n\n窓口での申請のほか、郵送やオンラインでの手続きも可能です。詳しくは${groupName}までお問い合わせください。`,
     `\n\n## 手続きの流れ\n\n1. 必要書類をご準備ください\n2. 申請書に必要事項をご記入ください\n3. ${groupName}窓口にて申請書類をご提出ください\n4. 審査終了後、結果をご連絡します\n\n申請からおよそ2〜3週間程度で結果をお知らせします。`,
@@ -154,18 +198,20 @@ function makeBodyMedium(topic, groupName, reiwa, month) {
   return choice(intros) + choice(mids);
 }
 
-function makeBodyStructured(topic, groupName, reiwa, month) {
+function makeBodyStructured(topic, groupName, reiwa, month, topicType) {
   let body = `## ${topic}についてのご案内\n\n`;
   body += `### 主な内容\n\n`;
   const items = [
-    `・${topic}の申請受付`,
+    `・${topic}の申請受付`,   // shinsei 専用
     `・${topic}に関する相談対応`,
     `・関連書類の発行`,
     `・情報提供・案内業務`,
     `・出張相談（要予約）`,
   ];
+  // shinsei 以外は「申請受付」項目を候補から除外
+  const availableItems = topicType === 'shinsei' ? items : items.slice(1);
   const n = randInt(2, 4);
-  body += sample(items, n).join('\n') + '\n\n';
+  body += sample(availableItems, Math.min(n, availableItems.length)).join('\n') + '\n\n';
   body += `### 受付窓口\n\n`;
   body += `| 項目 | 内容 |\n|---|---|\n`;
   body += `| 開庁時間 | 平日 8:30〜17:15 |\n`;
@@ -173,14 +219,17 @@ function makeBodyStructured(topic, groupName, reiwa, month) {
   body += `| 所在地 | ${CITY}役所 本庁舎 |\n\n`;
   if (rand() > 0.5) {
     body += `### 関連リンク\n\n`;
-    body += `- [${topic}申請書ダウンロード](#)\n`;
+    // shinsei 以外は「申請書ダウンロード」リンクを含めない
+    if (topicType === 'shinsei') {
+      body += `- [${topic}申請書ダウンロード](#)\n`;
+    }
     body += `- [${topic}よくあるご質問](#)\n`;
     body += `- [${CITY}トップページ](${CITY_URL})\n`;
   }
   return body;
 }
 
-function makeBodyNarrative(topic, groupName, reiwa, month, year) {
+function makeBodyNarrative(topic, groupName, reiwa, month, year, topicType) {
   const openings = [
     () => `${CITY}では、市民の皆様の暮らしを支えるため、${topic}に関するさまざまな取り組みを${groupName}が中心となって進めています。令和${reiwa}年度においても、引き続き充実したサービスの提供を目指してまいります。`,
     () => `${groupName}では、令和${reiwa}年度より${topic}に関する新たな取り組みを開始しました。市民の皆様からのご要望を踏まえ、より使いやすい制度設計を心がけています。`,
@@ -191,19 +240,37 @@ function makeBodyNarrative(topic, groupName, reiwa, month, year) {
   ];
 
   const middles = [
+    // [0] shinsei専用: 申請方法の簡素化、窓口での直接申請
     () => `本市の${topic}については、近年多くの市民の方からご要望や意見をいただいており、それらを踏まえて令和${reiwa}年度からは手続き方法の簡素化やオンライン対応の拡充を図りました。具体的には、従来は窓口での直接申請が必要だった手続きの一部について、郵送やインターネットを通じた申請が可能となりました。`,
+    // [1] general: 相談窓口の設置
     () => `${groupName}では${year}年${month}月より専用の相談窓口を設け、専門のスタッフが皆様のご相談に対応しております。申請の方法がわからない方や、どの制度が対象になるかご不明な方も、お気軽にご相談ください。相談は無料で、事前の予約は不要です。`,
+    // [2] general: 公民館での説明会
     () => `市内の公民館や地域センターにおいても、定期的に${topic}に関する説明会や相談会を開催しています。お住まいの地域の開催スケジュールについては、${CITY}または市公式ウェブサイト（${CITY_URL}）にてご確認ください。`,
+    // [3] shinsei専用: 申請書類の削減
     () => `令和${reiwa - 1}年度に実施したアンケート調査では、${topic}に関するサービスについて多くの市民の方から改善要望が寄せられました。その結果を受け、${groupName}では申請書類の削減や受付時間の延長など、具体的な改善措置を講じています。`,
+    // [4] shinsei専用: 申請件数
     () => `${topic}の申請件数は令和${reiwa - 1}年度比で増加傾向にあり、${groupName}では体制を強化して対応にあたっています。待ち時間の短縮のため、来庁前にお電話またはウェブサイトからの事前予約をお勧めしています。`,
+    // [5] general: オンライン説明動画
     () => `今年度から新たに、${topic}に関するオンライン説明動画を市公式ウェブサイトに公開しました。いつでもどこでも制度の内容を確認できますので、窓口へお越しいただく前にぜひご覧ください。`,
+    // [6] general: 関係機関との連携
     () => `${groupName}では、${topic}に関して関係機関と連携しながら取り組みを進めています。県や国の制度改正にも迅速に対応し、市民の皆様が不利益を被ることのないよう努めています。`,
+    // [7] general: 訪問相談
     () => `子育て中の方や高齢者の方など、窓口への来庁が難しい場合は訪問相談も承っています。ご希望の方は${groupName}までお電話ください。できる限り柔軟に対応いたします。`,
+    // [8] general: 最新情報は窓口で
     () => `${topic}に関連する制度は、国の法改正や県の指針変更により毎年度内容が更新される場合があります。最新の情報は${groupName}窓口または市公式ウェブサイトでご確認ください。`,
+    // [9] general: 予算配分
     () => `令和${reiwa}年度予算においても、${topic}に関連する事業には重点的に財源を配分しており、サービスの拡充・維持に努めています。市民の皆様のニーズに応えられるよう、今後も継続的な改善を進めてまいります。`,
+    // [10] general: 総合計画
     () => `${topic}については、${CITY}の第${reiwa - 3}次総合計画においても重点施策に位置付けられています。長期的な視点で取り組みを継続し、持続可能なサービス提供体制を構築してまいります。`,
+    // [11] shinsei専用: マイナンバーカードで申請がスムーズ
     () => `令和${reiwa}年度より、${topic}の手続きにマイナンバーカードが活用できるようになりました。カードをお持ちの方は、本人確認書類の持参が不要になるなど、申請がよりスムーズになります。`,
   ];
+
+  // shinsei 以外は申請・手続き前提の内容を除外（インデックス 0, 3, 4, 11）
+  const SHINSEI_ONLY_MIDDLES = [0, 3, 4, 11];
+  const availableMiddles = topicType === 'shinsei'
+    ? middles
+    : middles.filter((_, i) => !SHINSEI_ONLY_MIDDLES.includes(i));
 
   const closings = [
     () => `市民の皆様が安心して${topic}のサービスをご利用いただけるよう、${groupName}一同、今後も誠意をもって取り組んでまいります。ご不明な点や意見・ご要望がございましたら、いつでも担当窓口までお申し付けください。`,
@@ -216,12 +283,12 @@ function makeBodyNarrative(topic, groupName, reiwa, month, year) {
 
   const opening = choice(openings)();
   const numMiddles = randInt(2, 4);
-  const selectedMiddles = sample(middles, Math.min(numMiddles, middles.length)).map(fn => fn());
+  const selectedMiddles = sample(availableMiddles, Math.min(numMiddles, availableMiddles.length)).map(fn => fn());
   const closing = choice(closings)();
   return [opening, ...selectedMiddles, closing].join('\n\n');
 }
 
-function makeBodyLong(topic, groupName, reiwa, month) {
+function makeBodyLong(topic, groupName, reiwa, month, topicType) {
   // ---- セクションプール（各グループから1つ選ぶ or ランダムに含める） ----
 
   const secIntro = [
@@ -275,17 +342,31 @@ function makeBodyLong(topic, groupName, reiwa, month) {
     () => `## お知らせ・注意事項\n\n令和${reiwa}年度より一部手続き方法が変更になっています。旧様式の申請書はご使用いただけませんので、最新の様式を窓口またはウェブサイトよりお受け取りください。\n\nまた、申請から結果通知まで通常2〜3週間程度かかります。お急ぎの場合は事前にご相談ください。`,
   ];
 
-  // intro は必須。残りのセクション群からランダムに 3〜5 個選ぶ
-  const intro = choice(secIntro)();
-  const midPool = [
-    secBackground,
-    secEligibility,
-    secService,
-    secProcedure,
-    secSchedule,
-    secQA,
-    secNote,
+  // ---- 非 shinsei 用ニュートラルセクション ----
+  // secQA/secNote はすべて申請書前提のため、非shinsei用に別途用意する
+  const secGenQA = [
+    () => `## よくあるご質問\n\n**Q1. ${topic}の詳細情報はどこで確認できますか？**\n\nA. ${groupName}窓口または${CITY}公式ウェブサイト（${CITY_URL}）にてご確認いただけます。\n\n**Q2. 問い合わせ窓口の受付時間は？**\n\nA. 平日8:30〜17:15の間、${groupName}にてお電話または窓口でご相談いただけます。\n\n**Q3. 最新情報はどこで確認できますか？**\n\nA. ${CITY}公式ウェブサイトや広報誌にて随時お知らせしています。`,
+    () => `## Q&A（よくあるご質問）\n\n**${topic}についての問い合わせはどこへすればよいですか？**\n${groupName}が窓口となっています。お電話または窓口にてお気軽にご相談ください。\n\n**情報はどこで確認できますか？**\n${CITY}公式ウェブサイト（${CITY_URL}）にて最新情報を掲載しています。`,
   ];
+  const secGenNote = [
+    () => `## ご利用にあたって\n\n- 内容は変更になる場合があります。最新情報は${groupName}または${CITY}公式ウェブサイトでご確認ください\n- 個人情報は本業務の目的にのみ使用します\n- ご不明な点は遠慮なく${groupName}窓口へお問い合わせください`,
+    () => `## お知らせ\n\n最新情報や今後の予定については、${CITY}公式ウェブサイトや市の広報誌にてお知らせします。内容は変更となる場合がありますので、最新の情報をご確認ください。`,
+  ];
+
+  // intro は必須。残りのセクション群からランダムに 3〜5 個選ぶ
+  // 非 shinsei では申請書・申請手続き前提のセクションを除外またはニュートラル版に置き換える
+  const introPool = topicType === 'shinsei' ? secIntro : secIntro.filter((_, i) => i !== 4);
+  const intro = choice(introPool)();
+
+  let midPool;
+  if (topicType === 'shinsei') {
+    midPool = [secBackground, secEligibility, secService, secProcedure, secSchedule, secQA, secNote];
+  } else {
+    // secEligibility[0] は「申請資格」見出しを含むため除外、secSchedule[0] は「申請受付期間」のため除外
+    const secEligibilityFiltered = secEligibility.slice(1);
+    const secScheduleFiltered    = secSchedule.slice(1);
+    midPool = [secBackground, secEligibilityFiltered, secService, secScheduleFiltered, secGenQA, secGenNote];
+  }
   const numSections = randInt(3, 5);
   const selectedSections = sample(midPool, numSections).map(pool => choice(pool)());
   return [intro, ...selectedSections].join('\n\n');
@@ -366,14 +447,25 @@ for (let idx = 1; idx <= total; idx++) {
   const catIds = pickCategories(groupId, nCats);
 
   // トピック
+  // 1. グループ固有トピックを優先参照（group_topic_map.json）
+  // 2. フォールバック: カテゴリ別トピック（topic_by_category.json）
+  // 3. 最終フォールバック: 汎用トピック（__generic_topics）
   let topic = null;
-  for (const cid of catIds) {
-    if (TOPIC_BY_CATEGORY[cid]) {
-      topic = choice(TOPIC_BY_CATEGORY[cid]);
-      break;
+  const groupTopics = GROUP_TOPIC_MAP[groupId];
+  if (groupTopics && groupTopics.length > 0) {
+    topic = choice(groupTopics);
+  } else {
+    for (const cid of catIds) {
+      if (TOPIC_BY_CATEGORY[cid]) {
+        topic = choice(TOPIC_BY_CATEGORY[cid]);
+        break;
+      }
     }
   }
   if (!topic) topic = choice(GENERIC_TOPICS);
+
+  // トピック種別（申請系/イベント系/報告系/汎用）に応じてテンプレートを切り替える
+  const topicType = classifyTopic(topic);
 
   // 日付
   const pubDate  = randomDate();
@@ -386,8 +478,10 @@ for (let idx = 1; idx <= total; idx++) {
   const updReiwa = updYear - 2018;
 
   // タイトル（「更新」パターンは updReiwa/updMonth を使う）
+  // shinsei専用パターン（申請・手続き・届出を固定文字列として含むもの）は非shinsei時に除外
   const titleStyleEntry = weightedChoice(TITLE_STYLES, TITLE_STYLES.map(s => s.weight));
-  const titleFn         = choice(titleStyleEntry.patterns);
+  const titlePatterns   = filterTitlesByTopicType(titleStyleEntry.patterns, topicType);
+  const titleFn         = choice(titlePatterns);
   const title           = titleFn(reiwa, pubMonth, topic, updReiwa, updMonth);
 
   // 本文スタイル
@@ -395,12 +489,12 @@ for (let idx = 1; idx <= total; idx++) {
   let body;
   switch (bodyStyleEntry.name) {
     case 'very_short': body = makeBodyVeryShort(topic, groupName, reiwa); break;
-    case 'short':      body = makeBodyShort(topic, groupName, reiwa); break;
-    case 'medium':     body = makeBodyMedium(topic, groupName, reiwa, pubMonth); break;
-    case 'structured': body = makeBodyStructured(topic, groupName, reiwa, pubMonth); break;
-    case 'narrative':  body = makeBodyNarrative(topic, groupName, reiwa, pubMonth, pubYear); break;
-    case 'long':       body = makeBodyLong(topic, groupName, reiwa, pubMonth); break;
-    default:           body = makeBodyShort(topic, groupName, reiwa);
+    case 'short':      body = makeBodyShort(topic, groupName, reiwa, topicType); break;
+    case 'medium':     body = makeBodyMedium(topic, groupName, reiwa, pubMonth, topicType); break;
+    case 'structured': body = makeBodyStructured(topic, groupName, reiwa, pubMonth, topicType); break;
+    case 'narrative':  body = makeBodyNarrative(topic, groupName, reiwa, pubMonth, pubYear, topicType); break;
+    case 'long':       body = makeBodyLong(topic, groupName, reiwa, pubMonth, topicType); break;
+    default:           body = makeBodyShort(topic, groupName, reiwa, topicType);
   }
 
   // カテゴリ名（重複除去後）

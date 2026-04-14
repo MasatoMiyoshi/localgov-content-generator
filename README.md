@@ -24,8 +24,11 @@
 │   ├── categories.json       # CSV から生成（生成スクリプトが読み込む）
 │   ├── groups.json           # CSV から生成（生成スクリプトが読み込む）
 │   ├── group_cat_map.json    # 組織↔関連カテゴリのマッピング（手動管理）
-│   └── topic_by_category.json# カテゴリ→トピック候補（手動管理）
-├── output/                   # 生成された記事 MD ファイル（article_NNNN.md）
+│   ├── group_topic_map.json  # 組織↔固有トピック候補（手動管理・カテゴリ別より優先）
+│   └── topic_by_category.json# カテゴリ→トピック候補（手動管理・フォールバック）
+├── output/                   # 生成された記事 MD ファイル（グループIDサブディレクトリ配下）
+│   └── <グループID>/         # 例: 110001/, 230000/ など
+│       └── article_NNNN.md   # 記事ファイル
 ├── dist/                     # 配布用パッケージ（articles_YYYYMMDD_HHmmss.zip）
 └── stats/                    # 生成された統計 MD ファイル
     ├── summary.md            # 全体サマリー
@@ -101,14 +104,15 @@ V = α * title_len_var + β * body_len_var + γ * cat_count_var + δ * topic_ent
 CSV（手動管理）
   └─▶ build_master.js ─▶ master/categories.json
                        └─▶ master/groups.json
-                       └─▶ master/group_cat_map.json   ← 未登録分のみ自動補完
+                       └─▶ master/group_cat_map.json     ← 未登録分のみ自動補完
                        └─▶ master/topic_by_category.json ← 未登録分のみ自動補完
+                       └─▶ master/group_topic_map.json   ← 未登録分のみ自動補完
 ```
 
 1. `categories_YYYYMMDD.csv` または `groups_YYYYMMDD.csv` を編集
 2. `config.json` の `masterData.categoriesCsv` / `masterData.groupsCsv` を更新
 3. `node build_master.js` を実行
-4. 自動補完された `group_cat_map.json` と `topic_by_category.json` の内容を確認・修正
+4. 自動補完された `group_cat_map.json`・`topic_by_category.json`・`group_topic_map.json` の内容を確認・修正
 5. `node generate_articles.js` で記事を再生成
 
 > **注意:** `master/categories.json` と `master/groups.json` は `build_master.js` が生成するため直接編集しないでください。
